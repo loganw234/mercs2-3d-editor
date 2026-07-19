@@ -1,84 +1,112 @@
 #!/usr/bin/env python3
-"""measure_meshes.py -- extract REAL mesh AABBs for every placement entity that has a named mesh block.
+"""measure_meshes.py -- extract REAL mesh AABBs (metres -- confirmed) for every placement entity we can.
 
-EXPERIMENT (Logan's hypothesis): the decoded mesh units ARE metres -- a 3.3u "wall" is player-plus height,
-and kit names like 16x16 are family labels, not sizes. This measures every named piece block that matches a
-layers_static entity name (26 as of the first run, ~1.1k placements incl. village_fencewood01, apartments,
-barracks, walls, barriers) and writes src/data/measured_bounds.json for gen_buildings.py to consume.
+Attribution chain (all data from the Mercenaries-Fan-Build tooling + their docs/data ASET name tables):
+  placement entity name  ->  aset_export.csv model row (pandemic hash + owning block)
+  ->  sges_decompress that block  ->  mesh_extractor --per-submesh-obj  ->  submeshes/index.json
+  ->  group submeshes by model_hash  ->  union of decoded_bbox (+world_translation)  ->  per-model AABB.
 
-Pipeline per entity (all from the Mercenaries-Fan-Build tooling, run against the local vz.wad extraction):
-  sges_decompress --index N  ->  block.bin  ->  mesh_extractor -> OBJ  ->  AABB + pivot offset.
+Covers ~590 of 982 static entities (~37k of 53k placements) across ~281 blocks. Results merge into
+src/data/measured_bounds.json, which gen_buildings.py prefers over category estimates.
 
-Run:  python tools/measure_meshes.py          (needs the notes-on-the-released-game extraction set up)
+Run:  python tools/measure_meshes.py [--limit N]     (full run extracts ~281 blocks, ~10-30 min)
 """
-import json, re, subprocess, sys, tempfile, pathlib
+import csv, json, subprocess, sys, tempfile, pathlib, argparse
+from collections import defaultdict
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FAN = pathlib.Path(r"C:\Users\logan\source\repos\notes-on-the-released-game")
 FFCS = FAN / "output" / "extracted" / "ffcs_vz"
 PLACEMENTS = FAN / "output" / "placements" / "layers_static.json"
+ASET_CSV = FAN / "docs" / "data" / "aset_export.csv"
 OUT = ROOT / "src" / "data" / "measured_bounds.json"
 
 
 def main():
-    lines = (FFCS / "paths.txt").read_text().splitlines()
-    variants = {}                                # piece -> [(q, index), ...] best-first
-    for i, ln in enumerate(lines):
-        m = re.match(r"blocks.VZ.(.+)_P(\d+)_Q(\d+)\.block$", ln.strip())
-        if not m:
-            continue
-        piece, q = m.group(1).split("-")[-1].lower(), int(m.group(3))
-        variants.setdefault(piece, []).append((q, i))
-    best = {p: sorted(v, reverse=True) for p, v in variants.items()}
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--limit", type=int, default=0, help="only process the first N blocks (smoke test)")
+    args = ap.parse_args()
 
+    # entity names we actually place
     doc = json.loads(PLACEMENTS.read_text(encoding="utf-8"))
     pl = doc if isinstance(doc, list) else doc.get("placements", [])
-    ents = sorted({(p.get("entity_name") or "").lstrip("_").lower()
-                   for p in pl if (p.get("entity_name") or "").startswith("_")})
-    matches = [(e, best[e]) for e in ents if e in best]
-    print("[measure] %d measurable entities" % len(matches))
+    ents = {(p.get("entity_name") or "").lstrip("_").lower()
+            for p in pl if (p.get("entity_name") or "").startswith("_")}
 
+    # ASET model rows: name -> (hash, block_index)
+    by_block = defaultdict(list)     # block_index -> [(hash_int, entity_name), ...]
+    matched = 0
+    for r in csv.DictReader(open(ASET_CSV, encoding="utf-8")):
+        if r["type_name"] != "model" or not r["name"]:
+            continue
+        name = r["name"].lower()
+        if name in ents:
+            by_block[int(r["block_index"])].append((int(r["asset_hash"], 16), name))
+            matched += 1
+    blocks = sorted(by_block)
+    if args.limit:
+        blocks = blocks[:args.limit]
+    print("[measure] %d entities matched via ASET across %d blocks%s"
+          % (matched, len(by_block), " (limited to %d)" % args.limit if args.limit else ""))
+
+    out = json.loads(OUT.read_text()) if OUT.is_file() else {}
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="m2measure"))
-    out = {}
-    for ent, vlist in matches:
-        lo = hi = None; n = 0
-        for q, idx in vlist:                     # try highest quality first, fall back down the LODs
-            blk = tmp / ("%s_q%d.bin" % (ent, q))
-            obj = tmp / ("%s_q%d.obj" % (ent, q))
+    done_models = 0
+    for bi, blkidx in enumerate(blocks):
+        want = {h: n for h, n in by_block[blkidx]}
+        blk = tmp / ("b%d.bin" % blkidx)
+        objdir = tmp / ("b%d" % blkidx)
+        try:
             r = subprocess.run([sys.executable, str(FAN / "tools" / "sges_decompress.py"),
                                 "--data-bin", str(FFCS / "data.bin"), "--paths", str(FFCS / "paths.txt"),
-                                "--index", str(idx), "--out", str(blk)],
-                               capture_output=True, text=True, cwd=FAN)
+                                "--index", str(blkidx), "--out", str(blk)],
+                               capture_output=True, text=True, cwd=FAN, timeout=300)
             if r.returncode != 0 or not blk.is_file():
-                continue
+                print("  !! decompress failed for block %d" % blkidx); continue
+            objdir.mkdir(exist_ok=True)
             r = subprocess.run([sys.executable, str(FAN / "tools" / "mesh_extractor.py"),
-                                str(blk), "--out", str(obj), "--indices"],
-                               capture_output=True, text=True, cwd=FAN)
-            if r.returncode != 0 or not obj.is_file():
-                continue
-            lo = [1e9] * 3; hi = [-1e9] * 3; n = 0
-            for line in open(obj):
-                if line.startswith("v "):
-                    p = line.split()
-                    for k in range(3):
-                        v = float(p[k + 1])
-                        if v < lo[k]: lo[k] = v
-                        if v > hi[k]: hi[k] = v
-                    n += 1
-            if n:
-                break
-        if not n:
-            print("  !! no geometry in any variant:", ent); continue
-        w, h, d = (hi[0] - lo[0]), (hi[1] - lo[1]), (hi[2] - lo[2])
-        # centre offset relative to the placement origin (pivot-aware rendering)
-        cx, cy, cz = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2
-        out[ent] = {"w": round(w, 2), "h": round(h, 2), "d": round(d, 2),
-                    "cx": round(cx, 2), "cy": round(cy, 2), "cz": round(cz, 2), "verts": n}
-        print("  %-32s %6.2f x %5.2f x %6.2f  (centre %+.1f,%+.1f,%+.1f, %d verts)"
-              % (ent, w, h, d, cx, cy, cz, n))
+                                str(blk), "--out", str(objdir / "m.obj"), "--indices", "--per-submesh-obj"],
+                               capture_output=True, text=True, cwd=FAN, timeout=600)
+            idxf = objdir / "submeshes" / "index.json"
+            if not idxf.is_file():
+                print("  !! no submesh index for block %d" % blkidx); continue
+            subs = json.loads(idxf.read_text())
+        except Exception as e:
+            print("  !! block %d: %s" % (blkidx, e)); continue
 
-    OUT.write_text(json.dumps(out, indent=1) + "\n", encoding="ascii")
-    print("[measure] wrote %s (%d entries)" % (OUT, len(out)))
+        boxes = {}                              # hash -> [lo3, hi3]
+        for s in subs:
+            try:
+                h = int(str(s.get("model_hash", "0")), 16)
+            except ValueError:
+                continue
+            if h not in want:
+                continue
+            bb = s.get("decoded_bbox") or s.get("prmg_bbox")
+            if not bb or len(bb) < 6:
+                continue
+            wt = s.get("world_translation") or [0.0, 0.0, 0.0]
+            lo = [bb[0] + wt[0], bb[1] + wt[1], bb[2] + wt[2]]
+            hi = [bb[3] + wt[0], bb[4] + wt[1], bb[5] + wt[2]]
+            box = boxes.setdefault(h, [list(lo), list(hi)])
+            for k in range(3):
+                if lo[k] < box[0][k]: box[0][k] = lo[k]
+                if hi[k] > box[1][k]: box[1][k] = hi[k]
+        for h, (lo, hi) in boxes.items():
+            name = want[h]
+            w, ht, d = hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]
+            if w <= 0.01 or d <= 0.01:
+                continue
+            out[name] = {"w": round(w, 2), "h": round(ht, 2), "d": round(d, 2),
+                         "cx": round((lo[0] + hi[0]) / 2, 2), "cy": round((lo[1] + hi[1]) / 2, 2),
+                         "cz": round((lo[2] + hi[2]) / 2, 2), "src": "aset"}
+            done_models += 1
+        blk.unlink(missing_ok=True)
+        if (bi + 1) % 20 == 0:
+            print("  ... %d/%d blocks, %d models measured" % (bi + 1, len(blocks), done_models))
+
+    OUT.write_text(json.dumps(out, indent=1, sort_keys=True) + "\n", encoding="ascii")
+    print("[measure] wrote %s (%d total entries, +%d from ASET pass)" % (OUT, len(out), done_models))
 
 
 if __name__ == "__main__":
