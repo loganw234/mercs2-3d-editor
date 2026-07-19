@@ -17,10 +17,13 @@
     var m = new THREE.InstancedMesh(geo, mat, B.length);
     var M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3();
     var up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+    var off = new THREE.Vector3();
     for (var i = 0; i < B.length; i++) {
-      var b = B[i];   // [x,y,z,yawDeg,w,h,d,colour]
-      P.set(ED.sceneX(b[0]), b[1] + b[5] / 2, b[2]);            // placement y = base; box centred above it
+      var b = B[i];   // [x,y,z,yawDeg,w,h,d,colour] (+ optional [cx,cy,cz] measured pivot offset)
       Q.setFromAxisAngle(up, -b[3] * Math.PI / 180);
+      if (b.length > 8) off.set(b[8], b[9], b[10]).applyQuaternion(Q);   // real mesh centre vs pivot
+      else off.set(0, b[5] / 2, 0);                                      // estimate: base-centred box
+      P.set(ED.sceneX(b[0]), b[1], b[2]).add(off);
       S.set(b[4], b[5], b[6]);
       M.compose(P, Q, S);
       m.setMatrixAt(i, M);

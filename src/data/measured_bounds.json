@@ -1,0 +1,209 @@
+{
+ "aloutpost_bld_barracks01": {
+  "w": 20.65,
+  "h": 11.62,
+  "d": 37.47,
+  "cx": 5.18,
+  "cy": 5.76,
+  "cz": -4.67,
+  "verts": 812
+ },
+ "aloutpost_bld_barracks03": {
+  "w": 31.62,
+  "h": 19.63,
+  "d": 20.05,
+  "cx": 1.64,
+  "cy": 9.81,
+  "cz": 0.82,
+  "verts": 1295
+ },
+ "aloutpost_bld_garage01": {
+  "w": 43.74,
+  "h": 10.97,
+  "d": 42.11,
+  "cx": 10.17,
+  "cy": 5.44,
+  "cz": -0.53,
+  "verts": 619
+ },
+ "caracas_plantercapitolcenter": {
+  "w": 6.0,
+  "h": 0.05,
+  "d": 14.0,
+  "cx": 0.0,
+  "cy": 0.04,
+  "cz": 0.0,
+  "verts": 60
+ },
+ "chinaoutpost_fueltanks": {
+  "w": 5.37,
+  "h": 3.8,
+  "d": 8.08,
+  "cx": -0.47,
+  "cy": 1.9,
+  "cz": -0.19,
+  "verts": 575
+ },
+ "city_bld_apartment05": {
+  "w": 76.86,
+  "h": 58.38,
+  "d": 31.73,
+  "cx": 8.49,
+  "cy": 28.86,
+  "cz": -0.48,
+  "verts": 1062
+ },
+ "commercial_bld_firestation": {
+  "w": 28.56,
+  "h": 31.83,
+  "d": 35.17,
+  "cx": -6.26,
+  "cy": 10.48,
+  "cz": 4.15,
+  "verts": 451
+ },
+ "commercial_bld_supermarket": {
+  "w": 69.01,
+  "h": 30.92,
+  "d": 47.4,
+  "cx": 4.71,
+  "cy": 15.12,
+  "cz": 1.22,
+  "verts": 2125
+ },
+ "estate_walllong": {
+  "w": 16.51,
+  "h": 6.49,
+  "d": 0.97,
+  "cx": 1.71,
+  "cy": 1.83,
+  "cz": -0.0,
+  "verts": 814
+ },
+ "global_concretebarrier01": {
+  "w": 3.47,
+  "h": 1.68,
+  "d": 1.2,
+  "cx": 0.09,
+  "cy": 0.36,
+  "cz": 0.0,
+  "verts": 501
+ },
+ "global_sandbagsstraightgr": {
+  "w": 96.06,
+  "h": 20.08,
+  "d": 67.72,
+  "cx": -1.81,
+  "cy": 9.46,
+  "cz": -5.86,
+  "verts": 253773
+ },
+ "global_waterbumper": {
+  "w": 1.48,
+  "h": 2.57,
+  "d": 1.68,
+  "cx": -0.01,
+  "cy": 0.44,
+  "cz": 0.03,
+  "verts": 668
+ },
+ "jungle_env_plantsmall03": {
+  "w": 2.49,
+  "h": 2.28,
+  "d": 4.58,
+  "cx": 0.29,
+  "cy": 0.38,
+  "cz": 0.0,
+  "verts": 45727
+ },
+ "merida_bld_universityadmin": {
+  "w": 87.56,
+  "h": 23.86,
+  "d": 58.84,
+  "cx": 3.2,
+  "cy": 7.74,
+  "cz": 10.52,
+  "verts": 1194
+ },
+ "merida_bld_universitycampus": {
+  "w": 59.76,
+  "h": 21.52,
+  "d": 47.7,
+  "cx": 9.77,
+  "cy": 10.74,
+  "cz": 1.15,
+  "verts": 1671
+ },
+ "merida_bld_universitylibrary": {
+  "w": 34.32,
+  "h": 21.25,
+  "d": 27.27,
+  "cx": 2.09,
+  "cy": 10.59,
+  "cz": -0.63,
+  "verts": 2308
+ },
+ "merida_plazawaterfountain": {
+  "w": 4.06,
+  "h": 5.17,
+  "d": 4.96,
+  "cx": -0.01,
+  "cy": 2.27,
+  "cz": 0.46,
+  "verts": 340
+ },
+ "outskirt_bld_mercbar": {
+  "w": 34.89,
+  "h": 21.22,
+  "d": 32.57,
+  "cx": -7.33,
+  "cy": 7.69,
+  "cz": 1.79,
+  "verts": 1452
+ },
+ "pmcoutpost_bld_pool": {
+  "w": 139.66,
+  "h": 24.2,
+  "d": 100.75,
+  "cx": -12.86,
+  "cy": -2.92,
+  "cz": -20.38,
+  "verts": 1289
+ },
+ "proutpost_att_satelitelarge": {
+  "w": 39.69,
+  "h": 56.15,
+  "d": 53.72,
+  "cx": -0.03,
+  "cy": 28.15,
+  "cz": -12.45,
+  "verts": 103
+ },
+ "village_bld_farming02": {
+  "w": 27.63,
+  "h": 12.3,
+  "d": 32.11,
+  "cx": 2.99,
+  "cy": 4.41,
+  "cz": -0.77,
+  "verts": 2510
+ },
+ "vzoutpost_bld_barracktent": {
+  "w": 11.16,
+  "h": 5.6,
+  "d": 21.17,
+  "cx": 1.63,
+  "cy": 2.8,
+  "cz": 1.73,
+  "verts": 4411
+ },
+ "white_bld_corner16x16b": {
+  "w": 3.28,
+  "h": 3.27,
+  "d": 7.37,
+  "cx": -0.09,
+  "cy": 1.33,
+  "cz": 0.34,
+  "verts": 39857
+ }
+}
