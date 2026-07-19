@@ -29,8 +29,15 @@
   ED.initScene = function () {
     var el = document.getElementById("viewport");
     var scene = ED.scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b0e14);
-    scene.fog = new THREE.Fog(0x0b0e14, 2500, 9000);
+    // gradient sky (screen-space vertical wash) + matching atmospheric fog so the horizon isn't a void
+    var sky = document.createElement("canvas"); sky.width = 2; sky.height = 512;
+    var sctx2 = sky.getContext("2d");
+    var grad = sctx2.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0.0, "#0d1830"); grad.addColorStop(0.45, "#2c4368");
+    grad.addColorStop(0.62, "#8ea6c4"); grad.addColorStop(0.7, "#5c748f"); grad.addColorStop(1.0, "#131a26");
+    sctx2.fillStyle = grad; sctx2.fillRect(0, 0, 2, 512);
+    scene.background = new THREE.CanvasTexture(sky);
+    scene.fog = new THREE.Fog(0x8ea6c4, 5000, 14000);
 
     var camera = ED.camera = new THREE.PerspectiveCamera(55, el.clientWidth / el.clientHeight, 1, 20000);
     camera.position.set(500, 900, 2000);
@@ -44,6 +51,49 @@
     controls.target.set(500, 0, 2600);           // near the refinery demo area
     controls.maxPolarAngle = Math.PI * 0.495;
     controls.enableDamping = true; controls.dampingFactor = 0.12;
+    controls.enableZoom = false;                 // replaced by zoom-to-cursor below
+
+    // ---- zoom-to-cursor: wheel dollies the camera TOWARD the ground point under the pointer ----
+    var zray = new THREE.Raycaster(), zmouse = new THREE.Vector2();
+    function groundUnderCursor(ev) {
+      if (!ED.terrain) return null;
+      var r = el.getBoundingClientRect();
+      zmouse.x = ((ev.clientX - r.left) / r.width) * 2 - 1;
+      zmouse.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+      zray.setFromCamera(zmouse, camera);
+      var hit = zray.intersectObject(ED.terrain, false);
+      return hit.length ? hit[0].point : null;
+    }
+    renderer.domElement.addEventListener("wheel", function (ev) {
+      ev.preventDefault();
+      var pivot = groundUnderCursor(ev) || controls.target;
+      var s = Math.pow(0.90, -ev.deltaY / 100);            // wheel up = closer
+      var minD = 6;
+      var camD = camera.position.distanceTo(pivot);
+      if (camD * s < minD && s < 1) s = minD / camD;
+      camera.position.lerpVectors(pivot, camera.position, s);
+      controls.target.lerpVectors(pivot, controls.target, s);
+    }, { passive: false });
+
+    // ---- WASD flight (Shift = fast, Space/C = up/down); speed scales with view distance ----
+    var keys = {};
+    window.addEventListener("keydown", function (e) { if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) keys[e.code] = true; });
+    window.addEventListener("keyup", function (e) { delete keys[e.code]; });
+    var lastT = performance.now();
+    ED.on("frame", function () {
+      var now = performance.now(), dt = Math.min((now - lastT) / 1000, 0.1); lastT = now;
+      var any = keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.Space || keys.KeyC;
+      if (!any) return;
+      var speed = Math.max(40, camera.position.distanceTo(controls.target)) * (keys.ShiftLeft || keys.ShiftRight ? 3.2 : 0.9) * dt;
+      var fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+      var right = new THREE.Vector3(fwd.z, 0, -fwd.x);
+      var mv = new THREE.Vector3();
+      if (keys.KeyW) mv.add(fwd); if (keys.KeyS) mv.sub(fwd);
+      if (keys.KeyD) mv.sub(right); if (keys.KeyA) mv.add(right);
+      if (keys.Space) mv.y += 1; if (keys.KeyC) mv.y -= 1;
+      mv.multiplyScalar(speed);
+      camera.position.add(mv); controls.target.add(mv);
+    });
 
     scene.add(new THREE.AmbientLight(0x8899aa, 0.75));
     var sun = new THREE.DirectionalLight(0xfff2d9, 0.9);

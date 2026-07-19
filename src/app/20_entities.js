@@ -182,9 +182,16 @@
       }
     });
 
-    // HUD readout
+    // HUD readout -- THROTTLED: the terrain raycast is ~110k tris, so running it on every mousemove is the
+    // main source of orbit hitching. 10 Hz is plenty for a coordinate readout, and it goes fully quiet
+    // while a button is held (orbiting/dragging).
+    var lastHud = 0;
     el.addEventListener("pointermove", function (ev) {
       var hud = document.getElementById("hud"); if (!hud) return;
+      if (ev.buttons) return;
+      var now = performance.now();
+      if (now - lastHud < 100) return;
+      lastHud = now;
       var gp = pickGround(ev);
       if (gp) {
         var h = ED.groundAt(gp.x, gp.z);
