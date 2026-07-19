@@ -21,7 +21,8 @@ def read(*parts):
 
 def main():
     html = read("index.html")
-    data = read("data", "terrain.js") + "\n" + read("data", "map-image.js") + "\n" + read("data", "templates.js")
+    data = (read("data", "terrain.js") + "\n" + read("data", "map-image.js") + "\n"
+            + read("data", "templates.js") + "\n" + read("data", "buildings.js"))
     app_files = sorted((SRC / "app").glob("*.js"))
     app = "\n".join("/* ==== %s ==== */\n%s" % (p.name, p.read_text(encoding="utf-8")) for p in app_files)
 

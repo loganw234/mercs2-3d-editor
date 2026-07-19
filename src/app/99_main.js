@@ -3,6 +3,7 @@
   "use strict";
   var ED = window.ED;
   ED.initScene();
+  if (ED.initBuildings) ED.initBuildings();
   ED.initEntities();
   ED.initUI();
   if (ED.restoreAutosave()) {
