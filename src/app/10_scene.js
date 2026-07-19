@@ -102,7 +102,7 @@
     for (var r2 = 0; r2 < nz - 1; r2++) {
       for (var c2 = 0; c2 < nx - 1; c2++) {
         var a = r2 * nx + c2, b = a + 1, d = a + nx, e = a + nx + 1;
-        idx.push(a, d, b, b, d, e);               // CCW for scene-mirrored x
+        idx.push(a, b, d, b, e, d);               // upward normals with the scene's mirrored x axis
       }
     }
     var geo = new THREE.BufferGeometry();
@@ -116,7 +116,7 @@
     // is in the texture, so the view matches the map tools exactly.
     var tex = new THREE.CanvasTexture(buildGroundTexture());
     tex.anisotropy = 4;
-    var mat = new THREE.MeshBasicMaterial({ map: tex });
+    var mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
     var mesh = ED.terrain = new THREE.Mesh(geo, mat);
     mesh.name = "terrain";
     ED.scene.add(mesh);
