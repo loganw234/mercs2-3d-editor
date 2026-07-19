@@ -10,7 +10,7 @@ follow your in-game player).
 
     python build.py        ->  dist/index.html   (one file: Three.js + terrain + map + bridge + app)
 
-Open `dist/index.html` off disk, host it, or let the lua-bridge serve it at `http://127.0.0.1:27050/`.
+Open `dist/index.html` straight off disk, or host it anywhere static.
 
 ## Use
 
@@ -27,3 +27,21 @@ Open `dist/index.html` off disk, host it, or let the lua-bridge serve it at `htt
 
 `src/data/terrain.js` and `src/data/map-image.js` are copied from mercs2-webmap (the height tensor built by
 `tools/build_heightmap.py` and the calibrated 4096px map jpg). Refresh them from there when the scan improves.
+
+## Disclaimer
+
+This is an unofficial, non-commercial community fan project. It is **not affiliated with, associated with,
+authorized by, endorsed by, or in any way officially connected to Electronic Arts or Pandemic Studios**.
+*Mercenaries 2: World in Flames* and all related marks are the property of their respective owners.
+
+About the geometry checked into `src/data/`: it is **not usable game art**. `meshes.js` and `buildings.js`
+hold heavily decimated, low-poly *approximations* -- rough hulls and bounding shapes, generated only so the
+editor can show you roughly where things sit in the world. There are no textures, materials, rigging, UVs or
+detail of any kind, and the data has no practical use outside this editor. `map-image.js` is likewise a
+downscaled, recompressed copy of the world map used purely as a terrain backdrop.
+
+The full-resolution extraction step (`tools/extract_cache.py`, output ignored via `/cache/`) reads from
+**your own installed copy of the game** and is never redistributed here.
+
+If a rights holder objects to anything in this repository, contact me and I will comply with a removal
+request.
