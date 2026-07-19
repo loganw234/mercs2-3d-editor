@@ -6,6 +6,7 @@
   if (ED.initBuildings) ED.initBuildings();
   ED.initEntities();
   ED.initUI();
+  if (ED.initC3Align) ED.initC3Align();
   if (ED.restoreAutosave()) {
     var nameEl = document.getElementById("missionName");
     if (nameEl) nameEl.value = ED.doc.name;

@@ -57,6 +57,32 @@
         <div id="inspector" class="inspector"><p class="hint">Nothing selected.</p></div>
       </section>
 
+      <section id="c3Section">
+        <h2>C3 Alignment</h2>
+        <label class="chk"><input type="checkbox" id="c3ShowChk"> Show c3 buildings</label>
+        <div class="tool-row">
+          <button id="c3SelectPrefix" class="btn secondary small">Select by prefix</button>
+          <button id="c3FrameBtn" class="btn secondary small">Frame</button>
+        </div>
+        <select id="c3GroupList" multiple size="8" style="width:100%;font-size:11px;margin:4px 0"></select>
+        <div id="c3Controls" hidden>
+          <span id="c3SelCount" style="font-size:11px;color:#888"></span>
+          <div class="row"><label class="lbl">dx</label><input type="number" id="c3dx" step="10" value="0"></div>
+          <div class="row"><label class="lbl">dz</label><input type="number" id="c3dz" step="10" value="0"></div>
+          <div class="row"><label class="lbl">dy</label><input type="number" id="c3dy" step="1" value="0"></div>
+          <div class="tool-row">
+            <button id="c3ApplyBtn" class="btn small">Apply offset</button>
+            <button id="c3ResetBtn" class="btn secondary small">Reset</button>
+          </div>
+        </div>
+        <div class="tool-row" style="margin-top:6px">
+          <button id="c3ExportBtn" class="btn small">Export alignments</button>
+          <button id="c3ImportBtn" class="btn secondary small">Import</button>
+        </div>
+        <p class="hint">Multi-select entities (Ctrl/Shift+click), or use "Select by prefix" for a batch.
+        Drag the gizmo or type offsets. Export saves JSON for rebuild.</p>
+      </section>
+
       <section>
         <h2>Mission</h2>
         <div class="row"><label class="lbl">Name</label><input id="missionName" value="forge_mission"></div>

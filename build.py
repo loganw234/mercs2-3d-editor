@@ -21,8 +21,14 @@ def read(*parts):
 
 def main():
     html = read("index.html")
+    meshes_path = SRC / "data" / "meshes.js"
+    meshes = meshes_path.read_text(encoding="utf-8") if meshes_path.is_file() else ""
+    c3_groups_path = SRC / "data" / "c3_groups.js"
+    c3_groups = c3_groups_path.read_text(encoding="utf-8") if c3_groups_path.is_file() else ""
     data = (read("data", "terrain.js") + "\n" + read("data", "map-image.js") + "\n"
-            + read("data", "templates.js") + "\n" + read("data", "buildings.js"))
+            + read("data", "templates.js") + "\n" + read("data", "buildings.js")
+            + ("\n" + meshes if meshes else "")
+            + ("\n" + c3_groups if c3_groups else ""))
     app_files = sorted((SRC / "app").glob("*.js"))
     app = "\n".join("/* ==== %s ==== */\n%s" % (p.name, p.read_text(encoding="utf-8")) for p in app_files)
 
