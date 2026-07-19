@@ -114,6 +114,43 @@
     var mouse = new THREE.Vector2();
     var dragging = null, moved = false, downXY = null;
 
+    // ---- XYZ gizmo: TransformControls on the selected entity (translate; R toggles Y-rotate) ----
+    var gizmo = new THREE.TransformControls(ED.camera, el);
+    gizmo.setSize(0.85);
+    ED.scene.add(gizmo);
+    var gizmoBusy = false;
+    gizmo.addEventListener("dragging-changed", function (e) {
+      ED.controls.enabled = !e.value;
+      if (e.value) { ED.snapshotForUpdate(); gizmoBusy = true; }
+      else {
+        gizmoBusy = false;
+        var ent = ED.selection && ED.byId(ED.selection);
+        if (ent) ED.update(ent);                 // commit -> rebuild + game sync
+      }
+    });
+    gizmo.addEventListener("objectChange", function () {
+      var ent = ED.selection && ED.byId(ED.selection);
+      var g = ent && objs[ent.id];
+      if (!ent || !g) return;
+      if (gizmo.getMode() === "rotate") {
+        ent.yaw = Math.round((((-g.rotation.y * 180 / Math.PI) % 360) + 360) % 360 * 10) / 10;
+      } else {
+        ent.x = Math.round(ED.sceneX(g.position.x) * 100) / 100;
+        ent.y = Math.round(g.position.y * 100) / 100;
+        ent.z = Math.round(g.position.z * 100) / 100;
+      }
+      showSelection(ent);
+      ED.emit("moving", ent);                    // stream to the game while dragging (debounced)
+    });
+    function gizmoAttach() {
+      var ent = ED.selection && ED.byId(ED.selection);
+      var g = ent && objs[ent.id];
+      if (g) gizmo.attach(g); else gizmo.detach();
+    }
+    ED.on("selected", gizmoAttach);
+    ED.on("updated", function (ent) { if (ED.selection === ent.id) gizmoAttach(); });   // group was rebuilt
+    ED.on("removed", function (ent) { if (gizmo.object && gizmo.object.userData.entId === ent.id) gizmo.detach(); });
+
     function cast(ev, targets) {
       var r = el.getBoundingClientRect();
       mouse.x = ((ev.clientX - r.left) / r.width) * 2 - 1;
@@ -137,12 +174,14 @@
 
     el.addEventListener("pointerdown", function (ev) {
       if (ev.button !== 0) return;
+      if (gizmo.axis || gizmoBusy) return;       // pointer is on a gizmo arrow -- let TransformControls have it
       downXY = [ev.clientX, ev.clientY]; moved = false;
       var id = pickEntity(ev);
       if (id) {
         ED.select(id);
         dragging = id;
         ED.controls.enabled = false;
+        ED.snapshotForUpdate();                  // the drag that may follow is one undo step
       }
     });
     el.addEventListener("pointermove", function (ev) {
@@ -170,11 +209,24 @@
 
     window.addEventListener("keydown", function (ev) {
       if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+      if ((ev.key === "z" || ev.key === "Z") && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); ED.undo(); return; }
       var ent = ED.selection && ED.byId(ED.selection);
       if (!ent) return;
       if (ev.key === "Delete" || ev.key === "Backspace") { ED.remove(ent.id); }
-      else if (ev.key === "q" || ev.key === "Q") { ent.yaw = ((ent.yaw || 0) + (ev.shiftKey ? 45 : 10)) % 360; ED.update(ent); }
-      else if (ev.key === "e" || ev.key === "E") { ent.yaw = ((ent.yaw || 0) - (ev.shiftKey ? 45 : 10)) % 360; ED.update(ent); }
+      else if (ev.key === "q" || ev.key === "Q") { ED.snapshotForUpdate(); ent.yaw = ((ent.yaw || 0) + (ev.shiftKey ? 45 : 10)) % 360; ED.update(ent); }
+      else if (ev.key === "e" || ev.key === "E") { ED.snapshotForUpdate(); ent.yaw = ((ent.yaw || 0) - (ev.shiftKey ? 45 : 10)) % 360; ED.update(ent); }
+      else if (ev.key === "r" || ev.key === "R") {        // toggle gizmo translate <-> yaw-rotate
+        if (gizmo.getMode() === "rotate") { gizmo.setMode("translate"); gizmo.showX = gizmo.showY = gizmo.showZ = true; }
+        else { gizmo.setMode("rotate"); gizmo.showX = false; gizmo.showZ = false; gizmo.showY = true; }
+      }
+      else if (ev.key === "f" || ev.key === "F") {        // frame the selection (keep view direction)
+        var g = objs[ent.id]; if (!g) return;
+        var off = ED.camera.position.clone().sub(ED.controls.target);
+        var d = Math.max(30, (ent.radius || 6) * 4);
+        off.setLength(d);
+        ED.controls.target.copy(g.position);
+        ED.camera.position.copy(g.position).add(off);
+      }
       else if ((ev.key === "d" || ev.key === "D") && (ev.ctrlKey || ev.metaKey)) {
         ev.preventDefault();
         var copy = JSON.parse(JSON.stringify(ent)); delete copy.id;

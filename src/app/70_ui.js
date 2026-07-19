@@ -7,9 +7,12 @@
   var activeKind = "unit";
 
   ED.initUI = function () {
-    // template datalist
+    // template datalist: the full confirmed-spawnable catalog (from the web-ide scrape) when present,
+    // else the small built-in list
     var dl = $("templateList");
-    ED.TEMPLATES.forEach(function (t) { var o = document.createElement("option"); o.value = t; dl.appendChild(o); });
+    (window.MERCS_TEMPLATES || ED.TEMPLATES).forEach(function (t) {
+      var o = document.createElement("option"); o.value = t; dl.appendChild(o);
+    });
 
     // palette
     var pal = $("palette");

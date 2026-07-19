@@ -5,4 +5,8 @@
   ED.initScene();
   ED.initEntities();
   ED.initUI();
+  if (ED.restoreAutosave()) {
+    var nameEl = document.getElementById("missionName");
+    if (nameEl) nameEl.value = ED.doc.name;
+  }
 })();

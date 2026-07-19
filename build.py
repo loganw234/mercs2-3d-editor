@@ -21,7 +21,7 @@ def read(*parts):
 
 def main():
     html = read("index.html")
-    data = read("data", "terrain.js") + "\n" + read("data", "map-image.js")
+    data = read("data", "terrain.js") + "\n" + read("data", "map-image.js") + "\n" + read("data", "templates.js")
     app_files = sorted((SRC / "app").glob("*.js"))
     app = "\n".join("/* ==== %s ==== */\n%s" % (p.name, p.read_text(encoding="utf-8")) for p in app_files)
 
@@ -29,6 +29,7 @@ def main():
             .replace("/*__CSS__*/", guard(read("styles.css")))
             .replace("/*__THREE__*/", guard(read("lib", "three.min.js")))
             .replace("/*__ORBIT__*/", guard(read("lib", "OrbitControls.js")))
+            .replace("/*__TCTRL__*/", guard(read("lib", "TransformControls.js")))
             .replace("/*__BRIDGE__*/", guard(read("lib", "ess-bridge.js")))
             .replace("/*__DATA__*/", guard(data))
             .replace("/*__APP__*/", guard(app)))

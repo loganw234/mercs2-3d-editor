@@ -43,8 +43,9 @@
         <div class="row"><label class="lbl">Template</label>
           <input id="addTemplate" list="templateList" value="Chinese Soldier"></div>
         <datalist id="templateList"></datalist>
-        <p class="hint">Pick a type, then <b>double-click the terrain</b> to place. Click = select,
-        <b>drag</b> = move (snaps to ground), <b>Q/E</b> = rotate, <b>Del</b> = delete, <b>Ctrl+D</b> = duplicate.</p>
+        <p class="hint">Pick a type, then <b>double-click the terrain</b> to place. Click = select (XYZ
+        gizmo appears; <b>R</b> toggles rotate mode), <b>drag body</b> = move on ground, <b>Q/E</b> = rotate,
+        <b>F</b> = frame, <b>Del</b> = delete, <b>Ctrl+D</b> = duplicate, <b>Ctrl+Z</b> = undo.</p>
         <p class="hint">Fly: <b>WASD</b> + <b>Space/C</b> up/down (<b>Shift</b> = fast). Wheel zooms
         <b>toward the cursor</b>; right-drag pans, left-drag orbits.</p>
       </section>
@@ -82,6 +83,7 @@
 
 <script>/*__THREE__*/</script>
 <script>/*__ORBIT__*/</script>
+<script>/*__TCTRL__*/</script>
 <script>/*__BRIDGE__*/</script>
 <script>/*__DATA__*/</script>
 <script>/*__APP__*/</script>

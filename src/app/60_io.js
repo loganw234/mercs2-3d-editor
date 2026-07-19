@@ -75,6 +75,7 @@
 
   ED.importLua = function (text) {
     if (text.indexOf("MISSIONFORGE_EXPORT") === -1 && text.indexOf("units") === -1) return 0;
+    ED.beginBulk();                              // the whole import = ONE undo step
     ED.wipe();
     var nm = text.match(/name\s*=\s*"([^"]*)"/); if (nm) ED.doc.name = nm[1];
     var am = text.match(/anchor\s*=\s*\{([^}]*)\}/);
@@ -91,6 +92,7 @@
     section(text, "triggers").forEach(function (r) { if (isFinite(r.x)) { ED.add({ kind: "trigger", radius: r.radius || 8, x: r.x, y: r.y, z: r.z, yaw: 0, group: r.group || "A" }); count++; } });
     section(text, "orders").forEach(function (r) { if (isFinite(r.x)) { ED.add({ kind: "order", behavior: r.behavior || "defend", radius: r.radius || 20, x: r.x, y: r.y, z: r.z, yaw: 0, group: r.group || "A" }); count++; } });
     section(text, "cinematic").forEach(function (r) { if (isFinite(r.x)) { ED.add({ kind: "cinematic", camKind: r.kind || "shot", x: r.x, y: r.y, z: r.z, yaw: r.yaw || 0 }); count++; } });
+    ED.endBulk();
     return count;
   };
 })();
