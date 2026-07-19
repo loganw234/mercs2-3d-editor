@@ -20,27 +20,60 @@
     return null;
   }
 
+  // logic entities mirror as Ess.Mark.zone RINGS (ground disc + floating icon + radar) -- the same marker
+  // system MissionForge uses in-game -- colour-matched to the editor's 3D visuals. Returns null for kinds
+  // that mirror as physical objects instead.
+  var MARK = {
+    objective: { rgb: [224, 184, 63] },
+    support:   { rgb: [217, 193, 63], kind: "action" },
+    trigger:   { rgb: [63, 208, 224], kind: "verify" },
+    order:     { rgb: [160, 106, 224] },
+    cinematic: { rgb: [232, 232, 232], kind: "action", radius: 2 },
+  };
+  var OBJ_KIND = { interact: "action", survive: "defend", extract: "destination", destroy: "destroy",
+    capture: "verify", escort: "destination", reach: "destination" };
+  function markSpec(ent) {
+    var m = MARK[ent.kind]; if (!m) return null;
+    var kind = m.kind || (ent.kind === "objective" ? (OBJ_KIND[ent.objType] || "action")
+      : ent.kind === "order" ? (ent.behavior === "defend" ? "defend" : "destination") : "action");
+    return { rgb: m.rgb, kind: kind, radius: m.radius || ent.radius || 5 };
+  }
+
   function pushEnt(ent) {
+    var pre = "_G.ED3 = _G.ED3 or { objs = {}, marks = {} }\nED3.marks = ED3.marks or {}\n" +
+      "local id = " + JSON.stringify(ent.id) + "\n";
+    var spec = markSpec(ent);
+    if (spec) {
+      known[ent.id] = true;
+      ED.run(pre +
+        "if ED3.marks[id] then pcall(Ess.Mark.clear, ED3.marks[id]); ED3.marks[id] = nil end\n" +
+        "ED3.marks[id] = Ess.Mark.zone(" + ent.x.toFixed(2) + ", " + ent.y.toFixed(2) + ", " + ent.z.toFixed(2)
+          + ", " + spec.radius.toFixed(1) + ", { kind = " + JSON.stringify(spec.kind)
+          + ", rgb = { " + spec.rgb.join(", ") + " }, icon = true, world = true, radar = true, pda = false,"
+          + " discAlpha = 0.15, size = 28, dist = 300 })\n" +
+        "return ED3.marks[id] and 'ok' or 'mark-failed'");
+      return;
+    }
     var tpl = template(ent); if (!tpl) return;
     known[ent.id] = true;
-    var code =
-      "_G.ED3 = _G.ED3 or { objs = {} }\n" +
-      "local id = " + JSON.stringify(ent.id) + "\n" +
+    ED.run(pre +
       "local o = ED3.objs[id]\n" +
       "if o and Ess.Object.valid(o) then pcall(Object.Remove, o) end\n" +
       "ED3.objs[id] = Ess.Object.spawn(" + JSON.stringify(tpl) + ", "
         + ent.x.toFixed(2) + ", " + ent.y.toFixed(2) + ", " + ent.z.toFixed(2) + ", " + (ent.yaw || 0).toFixed(1) + ")\n" +
       "if ED3.objs[id] then pcall(Object.DisablePhysics, ED3.objs[id]) end\n" +
-      "return ED3.objs[id] and 'ok' or 'spawn-failed'";
-    ED.run(code);
+      "return ED3.objs[id] and 'ok' or 'spawn-failed'");
   }
   function dropEnt(id) {
     delete known[id];
     ED.run(
-      "if _G.ED3 and ED3.objs[" + JSON.stringify(id) + "] then\n" +
-      "  local o = ED3.objs[" + JSON.stringify(id) + "]\n" +
+      "if not _G.ED3 then return 'ok' end\n" +
+      "local id = " + JSON.stringify(id) + "\n" +
+      "if ED3.marks and ED3.marks[id] then pcall(Ess.Mark.clear, ED3.marks[id]); ED3.marks[id] = nil end\n" +
+      "if ED3.objs and ED3.objs[id] then\n" +
+      "  local o = ED3.objs[id]\n" +
       "  if Ess.Object.valid(o) then pcall(Object.Remove, o) end\n" +
-      "  ED3.objs[" + JSON.stringify(id) + "] = nil\nend\nreturn 'ok'");
+      "  ED3.objs[id] = nil\nend\nreturn 'ok'");
   }
 
   function schedule(ent) {
@@ -71,7 +104,8 @@
     known = {};
     ED.run(
       "if _G.ED3 then\n" +
-      "  for id, o in pairs(ED3.objs) do if Ess.Object.valid(o) then pcall(Object.Remove, o) end end\n" +
-      "  ED3.objs = {}\nend\nreturn 'cleared'");
+      "  for id, o in pairs(ED3.objs or {}) do if Ess.Object.valid(o) then pcall(Object.Remove, o) end end\n" +
+      "  for id, m in pairs(ED3.marks or {}) do pcall(Ess.Mark.clear, m) end\n" +
+      "  ED3.objs = {}; ED3.marks = {}\nend\nreturn 'cleared'");
   };
 })();
