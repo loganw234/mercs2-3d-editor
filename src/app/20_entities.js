@@ -80,8 +80,10 @@
 
   function place(ent, g) {
     g.position.set(ED.sceneX(ent.x), ent.y, ent.z);
-    // game yaw is degrees; forward = (-sin, cos) in world (x west-positive) -> scene z-forward rotation:
-    g.rotation.y = -(ent.yaw || 0) * Math.PI / 180;
+    // game yaw is degrees; forward = (-sin yaw, cos yaw) in WORLD x/z. With scene x = -world x that
+    // becomes (+sin, cos) in scene space, which is exactly three's rotation.y = +yaw applied to a
+    // +z-forward model. (A negative sign here renders every unit mirror-rotated vs the game.)
+    g.rotation.y = (ent.yaw || 0) * Math.PI / 180;
   }
 
   var selRing = null;
