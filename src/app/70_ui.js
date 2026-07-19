@@ -55,6 +55,8 @@
     $("ghostsChk").onchange = function (e) { ED.setGhosts(e.target.checked); };
     var bld = $("bldChk");
     if (bld) bld.onchange = function (e) { ED.setBuildingsVisible(e.target.checked); };
+    var prop = $("propChk");
+    if (prop) prop.onchange = function (e) { ED.setPropsVisible(e.target.checked); };
     $("camMode").onchange = function (e) { ED.setCamMode(e.target.value); };
     $("clearGhostsBtn").onclick = function () { ED.clearGhosts(); };
 

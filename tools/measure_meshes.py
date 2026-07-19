@@ -74,7 +74,22 @@ def main():
         except Exception as e:
             print("  !! block %d: %s" % (blkidx, e)); continue
 
-        boxes = {}                              # hash -> [lo3, hi3]
+        # Blocks contain LOD dupes + DAMAGE-STATE variants of each model, some offset to the side -- a blind
+        # union inflates the bbox with wrecked copies. damage_state semantics (verified on concretebarrier01):
+        #   "shared"      base pieces of the pristine model     -> INCLUDE
+        #   "switch_N_0"  pristine state of a damage switch     -> INCLUDE
+        #   "switch_N_1+" damaged/destroyed variant pieces      -> exclude
+        #   None          loose debris chunks                   -> exclude (fallback only)
+        # LOD duplicates share the same bbox, so a union across included pieces is exact.
+        def pristine(s):
+            ds = s.get("damage_state")
+            if ds == "shared":
+                return True
+            if isinstance(ds, str) and ds.startswith("switch_") and ds.endswith("_0"):
+                return True
+            return False
+        prim = {}                               # hash -> [(lo3, hi3, verts), ...]  (pristine pieces)
+        fall = {}                               # hash -> [(lo3, hi3, verts), ...]  (anything, fallback)
         for s in subs:
             try:
                 h = int(str(s.get("model_hash", "0")), 16)
@@ -88,10 +103,39 @@ def main():
             wt = s.get("world_translation") or [0.0, 0.0, 0.0]
             lo = [bb[0] + wt[0], bb[1] + wt[1], bb[2] + wt[2]]
             hi = [bb[3] + wt[0], bb[4] + wt[1], bb[5] + wt[2]]
-            box = boxes.setdefault(h, [list(lo), list(hi)])
-            for k in range(3):
-                if lo[k] < box[0][k]: box[0][k] = lo[k]
-                if hi[k] > box[1][k]: box[1][k] = hi[k]
+            rec = (lo, hi, int(s.get("vertices") or 0))
+            if pristine(s):
+                prim.setdefault(h, []).append(rec)
+            fall.setdefault(h, []).append(rec)
+
+        # a block can hold MULTIPLE PLACED INSTANCES of a model within its assembled scene -- unioning
+        # across instances spans the gaps between them. Cluster pieces spatially (union-find, boxes
+        # touching within 2u are one instance) and take the heaviest cluster as THE model.
+        def cluster_box(recs):
+            EPS = 6.0
+            parent = list(range(len(recs)))
+            def find(a):
+                while parent[a] != a: parent[a] = parent[parent[a]]; a = parent[a]
+                return a
+            def touch(a, b):
+                for k in range(3):
+                    if recs[a][0][k] - EPS > recs[b][1][k] or recs[b][0][k] - EPS > recs[a][1][k]:
+                        return False
+                return True
+            for i in range(len(recs)):
+                for j in range(i + 1, len(recs)):
+                    if find(i) != find(j) and touch(i, j):
+                        parent[find(i)] = find(j)
+            clusters = {}
+            for i in range(len(recs)):
+                clusters.setdefault(find(i), []).append(recs[i])
+            best = max(clusters.values(), key=lambda c: sum(r[2] for r in c))
+            lo = [min(r[0][k] for r in best) for k in range(3)]
+            hi = [max(r[1][k] for r in best) for k in range(3)]
+            return lo, hi
+        boxes = {}
+        for h in set(prim) | set(fall):
+            boxes[h] = cluster_box(prim.get(h) or fall[h])
         for h, (lo, hi) in boxes.items():
             name = want[h]
             w, ht, d = hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]

@@ -5,21 +5,21 @@
 (function () {
   "use strict";
   var ED = window.ED;
-  var mesh = null;
+  var meshes = { structures: null, props: null };
 
-  var COLORS = [0x9aa0a8, 0xb8b2a0, 0xa8785a, 0x8a815f, 0x91836b, 0x6f6a5e];  // building,civic,industry,deck,shack,wall
+  // building,civic,industry,deck,shack,wall, prop(measured non-structure: trees/rocks/street furniture)
+  var COLORS = [0x9aa0a8, 0xb8b2a0, 0xa8785a, 0x8a815f, 0x91836b, 0x6f6a5e, 0x66755c];
 
-  function build() {
-    var B = window.MERCS_BUILDINGS || [];
-    if (!B.length) return null;
+  function build(rows) {
+    if (!rows.length) return null;
     var geo = new THREE.BoxGeometry(1, 1, 1);
     var mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    var m = new THREE.InstancedMesh(geo, mat, B.length);
+    var m = new THREE.InstancedMesh(geo, mat, rows.length);
     var M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3();
     var up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
     var off = new THREE.Vector3();
-    for (var i = 0; i < B.length; i++) {
-      var b = B[i];   // [x,y,z,yawDeg,w,h,d,colour] (+ optional [cx,cy,cz] measured pivot offset)
+    for (var i = 0; i < rows.length; i++) {
+      var b = rows[i];   // [x,y,z,yawDeg,w,h,d,colour] (+ optional [cx,cy,cz] measured pivot offset)
       Q.setFromAxisAngle(up, -b[3] * Math.PI / 180);
       if (b.length > 8) off.set(b[8], b[9], b[10]).applyQuaternion(Q);   // real mesh centre vs pivot
       else off.set(0, b[5] / 2, 0);                                      // estimate: base-centred box
@@ -31,15 +31,24 @@
     }
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    m.name = "buildings";
     return m;
   }
+  function ensure(which) {
+    if (meshes[which]) return meshes[which];
+    var all = window.MERCS_BUILDINGS || [];
+    var rows = all.filter(function (b) { return which === "props" ? b[7] === 6 : b[7] !== 6; });
+    meshes[which] = build(rows);
+    if (meshes[which]) meshes[which].name = which;
+    return meshes[which];
+  }
+  function setVisible(which, on) {
+    var m = ensure(which);
+    if (!m) return;
+    if (on) { if (!ED.scene.children.includes(m)) ED.scene.add(m); }
+    else ED.scene.remove(m);
+  }
 
-  ED.setBuildingsVisible = function (on) {
-    if (on) {
-      if (!mesh) mesh = build();
-      if (mesh && !ED.scene.children.includes(mesh)) ED.scene.add(mesh);
-    } else if (mesh) ED.scene.remove(mesh);
-  };
-  ED.initBuildings = function () { ED.setBuildingsVisible(true); };
+  ED.setBuildingsVisible = function (on) { setVisible("structures", on); };
+  ED.setPropsVisible = function (on) { setVisible("props", on); };
+  ED.initBuildings = function () { setVisible("structures", true); setVisible("props", true); };
 })();

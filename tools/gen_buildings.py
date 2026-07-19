@@ -10,7 +10,7 @@ bounds exist without the full UE mesh pipeline -- these are representative block
 
 Run:  python tools/gen_buildings.py [--src <layers_static.json>]
 """
-import json, re, argparse, pathlib
+import json, re, argparse, pathlib, math
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_SRC = pathlib.Path(r"C:\Users\logan\source\repos\notes-on-the-released-game\output\placements\layers_static.json")
@@ -57,6 +57,17 @@ def main():
             if rx.search(low):
                 hit = (dims, ci); break
         mb = measured.get(low.lstrip("_"))
+        # SANITY GATE: multi-instance/multi-block assembly makes some large-building measurements
+        # unstable (chunks or merged kits). Trust a measurement only when it's within a plausible band
+        # of the category expectation; otherwise the category estimate is the safer box. Props (no
+        # category) are trusted up to 40u -- nothing hand-placed and prop-like is bigger than that.
+        if mb and hit:
+            dw, dd, dh = hit[0][0], hit[0][2], hit[0][1]
+            fr = math.hypot(mb["w"], mb["d"]) / (math.hypot(dw, dd) or 1)
+            if not (0.2 <= fr <= 3.2) or mb["h"] > 4 * dh:
+                mb = None
+        elif mb and (max(mb["w"], mb["d"]) > 40 or mb["h"] > 40):
+            mb = None
         if not hit and not mb:
             continue
         pos = p.get("position") or {}
@@ -65,7 +76,7 @@ def main():
             continue
         yaw = p.get("rotation_y_deg") or 0.0
         if mb:                                  # measured: real size + pivot-aware centre offset
-            col = hit[0][3] if hit else 0
+            col = hit[0][3] if hit else 6       # 6 = PROP (measured but not a structure category): own layer
             rows.append([round(x, 1), round(y, 1), round(z, 1), round(yaw),
                          mb["w"], mb["h"], mb["d"], col, mb["cx"], mb["cy"], mb["cz"]])
             nmeas += 1
