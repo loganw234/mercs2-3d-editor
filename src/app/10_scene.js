@@ -152,7 +152,7 @@
     for (var r2 = 0; r2 < nz - 1; r2++) {
       for (var c2 = 0; c2 < nx - 1; c2++) {
         var a = r2 * nx + c2, b = a + 1, d = a + nx, e = a + nx + 1;
-        idx.push(a, b, d, b, e, d);               // upward normals with the scene's mirrored x axis
+        idx.push(a, d, b, b, d, e);               // upward normals (scene == world coords, x unmirrored)
       }
     }
     var geo = new THREE.BufferGeometry();

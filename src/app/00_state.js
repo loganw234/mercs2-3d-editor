@@ -7,7 +7,10 @@
   var ED = window.ED = {};
 
   ED.SEA = -35;                        // game water surface
-  ED.sceneX = function (wx) { return -wx; };   // world -> scene (and back; it's its own inverse)
+  // Scene coords ARE world coords -- no axis flip. (A -x mirror was tried to "match the map view", but a
+  // true top-down of the game world already shows west-on-left like the map image; mirroring created a
+  // left-handed world where every rotation read reversed and in-game camera positions flipped sides.)
+  ED.sceneX = function (wx) { return wx; };
 
   // ---- the mission document. Every entity: {id, kind, x,y,z, yaw, ...kind fields} ----
   // kinds: unit, spawn, objective, support, trigger, order, cinematic
