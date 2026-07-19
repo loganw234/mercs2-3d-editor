@@ -263,7 +263,8 @@
     var mat = new THREE.MeshLambertMaterial({ color: 0x14384f, transparent: true, opacity: 0.78 });
     var sea = new THREE.Mesh(geo, mat);
     sea.rotation.x = -Math.PI / 2;
-    sea.position.y = ED.SEA;
+    sea.position.y = ED.SEA - 1.5;   // a hair under the real waterline: kills the far-distance z-fight
+                                     // with near-sea terrain (depth precision), invisible up close
     sea.name = "sea";
     ED.scene.add(sea);
   }
