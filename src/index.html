@@ -1,0 +1,85 @@
+<!-- src/index.html -- shell for the Mercs2 3D mission editor. build.py inlines every marker below into ONE
+     standalone dist/index.html (Three.js + terrain tensor + map texture + bridge + app), so the output works
+     off disk (file://), hosted, or served by the lua-bridge at http://127.0.0.1:27050/. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mercs2 3D Mission Editor</title>
+
+<style>/*__CSS__*/</style>
+
+<div id="app">
+  <div id="viewport"></div>
+
+  <aside id="panel">
+    <header>
+      <h1>3D Mission Editor</h1>
+      <span id="liveDot" class="dot closed" title="game link"></span>
+    </header>
+    <div class="scroll">
+
+      <section>
+        <h2>Game link</h2>
+        <button id="connectBtn" class="btn">Connect to game</button>
+        <label class="chk"><input type="checkbox" id="ghostsChk" checked> Live placeholders in-game</label>
+        <div class="row">
+          <label class="lbl">Camera</label>
+          <select id="camMode">
+            <option value="off">Independent</option>
+            <option value="drive">Drive game camera</option>
+            <option value="follow">Follow game player</option>
+          </select>
+        </div>
+        <button id="clearGhostsBtn" class="btn secondary small">Remove all in-game placeholders</button>
+      </section>
+
+      <section>
+        <h2>Add</h2>
+        <div id="palette" class="palette"></div>
+        <div class="row"><label class="lbl">Faction</label>
+          <select id="addFaction">
+            <option>CHINA</option><option>ALLIED</option><option>VZ</option><option>PMC</option>
+            <option>PIRATES</option><option>GUERRILLA</option><option>UP</option><option>CIV</option>
+          </select></div>
+        <div class="row"><label class="lbl">Template</label>
+          <input id="addTemplate" list="templateList" value="Chinese Soldier"></div>
+        <datalist id="templateList"></datalist>
+        <p class="hint">Pick a type, then <b>double-click the terrain</b> to place. Click = select,
+        <b>drag</b> = move (snaps to ground), <b>Q/E</b> = rotate, <b>Del</b> = delete, <b>Ctrl+D</b> = duplicate.</p>
+      </section>
+
+      <section>
+        <h2>Selection</h2>
+        <div id="inspector" class="inspector"><p class="hint">Nothing selected.</p></div>
+      </section>
+
+      <section>
+        <h2>Mission</h2>
+        <div class="row"><label class="lbl">Name</label><input id="missionName" value="forge_mission"></div>
+        <div class="tool-row">
+          <button id="exportBtn" class="btn small">Export</button>
+          <button id="importBtn" class="btn secondary small">Import</button>
+          <button id="wipeBtn" class="btn secondary small">Clear all</button>
+        </div>
+        <div id="ioPane" hidden>
+          <textarea id="ioText" rows="8" spellcheck="false"></textarea>
+          <div class="tool-row">
+            <button id="ioCopy" class="btn small">Copy</button>
+            <button id="ioApply" class="btn small" hidden>Load it</button>
+            <button id="ioClose" class="btn secondary small">Close</button>
+          </div>
+        </div>
+        <p class="hint" id="statsLine"></p>
+      </section>
+
+    </div>
+    <footer><span class="credit">terrain: 16u GroundStream tensor · three.js · <span id="fpsLine"></span></span></footer>
+  </aside>
+
+  <div id="hud" class="mono"></div>
+</div>
+
+<script>/*__THREE__*/</script>
+<script>/*__ORBIT__*/</script>
+<script>/*__BRIDGE__*/</script>
+<script>/*__DATA__*/</script>
+<script>/*__APP__*/</script>

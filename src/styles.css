@@ -1,0 +1,60 @@
+/* Mercs2 3D mission editor -- dark editor chrome around a full-bleed Three.js viewport. */
+:root{
+  --panel:#14150f; --panel-2:#1d1f16; --line:#31342a; --ink:#d8dcc8; --muted:#8b9080;
+  --accent:#e0b83f; --good:#41d18b; --bad:#e06a4a;
+}
+*{ box-sizing:border-box; margin:0; padding:0; }
+html,body{ height:100%; }
+body{ font:13px/1.45 "Segoe UI",system-ui,sans-serif; background:#0b0c08; color:var(--ink); overflow:hidden; }
+.mono{ font-family:Consolas,monospace; }
+
+#app{ position:relative; width:100vw; height:100vh; }
+#viewport{ position:absolute; inset:0; }
+#viewport canvas{ display:block; }
+
+#panel{ position:absolute; top:12px; right:12px; bottom:12px; width:308px; display:flex; flex-direction:column;
+  background:color-mix(in srgb,var(--panel) 94%, transparent); border:1px solid var(--line); border-radius:10px;
+  z-index:20; }
+#panel header{ display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--line); }
+#panel h1{ font-size:14px; letter-spacing:.4px; flex:1; }
+#panel .scroll{ overflow-y:auto; flex:1; padding:4px 12px 12px; }
+#panel footer{ padding:7px 12px; border-top:1px solid var(--line); }
+.credit{ font-size:10px; color:var(--muted); }
+
+section{ padding:10px 0; border-bottom:1px solid var(--line); }
+section:last-child{ border-bottom:0; }
+h2{ font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--accent); margin-bottom:8px; }
+
+.btn{ display:block; width:100%; padding:7px 10px; margin-top:6px; border:1px solid var(--line); border-radius:7px;
+  background:var(--panel-2); color:var(--ink); cursor:pointer; font-size:12px; }
+.btn:hover{ border-color:var(--accent); }
+.btn.small{ width:auto; padding:5px 9px; font-size:11px; display:inline-block; }
+.btn.secondary{ color:var(--muted); }
+.tool-row{ display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; }
+
+.row{ display:flex; align-items:center; gap:7px; margin-top:6px; }
+.lbl{ flex:0 0 62px; font-size:11px; color:var(--muted); }
+input,select,textarea{ flex:1; width:100%; padding:5px 7px; background:#0d0e0a; color:var(--ink);
+  border:1px solid var(--line); border-radius:6px; font-size:12px; }
+textarea{ font-family:Consolas,monospace; font-size:11px; margin-top:6px; resize:vertical; }
+.chk{ display:flex; align-items:center; gap:7px; margin-top:8px; cursor:pointer; font-size:12px; }
+.chk input{ width:auto; accent-color:var(--accent); }
+.hint{ margin-top:7px; font-size:11px; color:var(--muted); }
+.hint b{ color:var(--ink); }
+
+.dot{ width:9px; height:9px; border-radius:50%; background:#555; }
+.dot.open{ background:var(--good); } .dot.connecting{ background:var(--accent); } .dot.closed{ background:#555; }
+.dot.error{ background:var(--bad); }
+
+.palette{ display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.palette button{ padding:6px 4px; font-size:11px; border:1px solid var(--line); border-radius:6px;
+  background:var(--panel-2); color:var(--ink); cursor:pointer; }
+.palette button.active{ border-color:var(--accent); color:var(--accent); }
+
+.inspector .row{ margin-top:4px; }
+.inspector .lbl{ flex-basis:56px; }
+.inspector h3{ font-size:12px; margin-bottom:4px; }
+
+#hud{ position:absolute; left:12px; bottom:12px; z-index:20; padding:5px 9px; font-size:12px; color:var(--muted);
+  background:color-mix(in srgb,var(--panel) 90%, transparent); border:1px solid var(--line); border-radius:7px;
+  pointer-events:none; }
