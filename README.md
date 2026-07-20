@@ -28,6 +28,11 @@ Open `dist/index.html` straight off disk, or host it anywhere static.
 `src/data/terrain.js` and `src/data/map-image.js` are copied from mercs2-webmap (the height tensor built by
 `tools/build_heightmap.py` and the calibrated 4096px map jpg). Refresh them from there when the scan improves.
 
+
+## License
+
+[MIT](LICENSE) -- matching the rest of the Mercenaries 2 tooling.
+
 ## Disclaimer
 
 This is an unofficial, non-commercial community fan project. It is **not affiliated with, associated with,
