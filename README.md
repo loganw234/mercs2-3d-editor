@@ -6,6 +6,8 @@ world map draped over it; placed entities mirror into the running game as real s
 over the lua-bridge, and the in-game cinematic camera can mirror your editor orbit view (or the editor can
 follow your in-game player).
 
+![The 3D mission editor: recovered GroundStream terrain with the world map draped over it, entity palette and c3 alignment panel on the right](docs/screenshots/editor.png)
+
 ## Build
 
     python build.py        ->  dist/index.html   (one file: Three.js + terrain + map + bridge + app)
